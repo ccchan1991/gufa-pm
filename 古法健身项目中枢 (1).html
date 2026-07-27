@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>古法健身 · 项目中枢</title>
+<style>
+  :root {
+    --text-primary: #1a1a1a;
+    --text-secondary: #4a4a4a;
+    --text-tertiary: #8a8a8a;
+    --text-quaternary: #b0b0b0;
+    --surface: #ffffff;
+    --surface-muted: #f5f5f5;
+    --surface-raised: #fafafa;
+    --border: #e0e0e0;
+    --danger: #dc2626;
+    --positive: #16a34a;
+    --warning: #d97706;
+    --accent: #2563eb;
+    --chart-1: #2563eb;
+    --chart-2: #dc2626;
+    --chart-3: #16a34a;
+    --chart-4: #7c3aed;
+    --chart-5: #6b7280;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+    --t-fast: 150ms;
+    --t-normal: 250ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text-primary: #f0f0f0;
+      --text-secondary: #c0c0c0;
+      --text-tertiary: #888888;
+      --text-quaternary: #555555;
+      --surface: #1a1a1a;
+      --surface-muted: #252525;
+      --surface-raised: #2a2a2a;
+      --border: #333333;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--surface-muted);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .header h1 { font-size: 22px; font-weight: 500; }
+  .header .date { font-size: 14px; color: var(--text-tertiary); }
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 20px;
+    background: var(--surface); border-radius: 10px; padding: 4px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; padding: 10px 0; border: none; border-radius: 8px;
+    font-size: 14px; cursor: pointer; background: transparent;
+    color: var(--text-secondary); transition: all var(--t-fast) var(--ease-out);
+    font-family: inherit;
+  }
+  .tab:hover { color: var(--text-primary); background: var(--surface-muted); }
+  .tab.active { color: var(--text-primary); background: var(--surface-raised); font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px; margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 16px; font-weight: 500; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 500;
+  }
+  .tag-p0 { background: rgba(220,38,38,0.12); color: var(--danger); }
+  .tag-p1 { background: rgba(217,119,6,0.12); color: var(--warning); }
+  .tag-p2 { background: rgba(22,163,74,0.12); color: var(--positive); }
+  .tag-phase { background: rgba(107,114,128,0.12); color: var(--text-tertiary); }
+  .tag-overdue { background: rgba(220,38,38,0.15); color: var(--danger); }
+  .progress-wrap { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .progress-bar { flex: 1; height: 8px; background: var(--surface-muted); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width var(--t-normal) var(--ease-out); }
+  .progress-text { font-size: 13px; color: var(--text-tertiary); min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  .task-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .task-row:last-child { border-bottom: none; }
+  .task-row.overdue { background: rgba(220,38,38,0.04); border-radius: 6px; padding: 10px 8px; margin: 4px 0; }
+  .checkbox {
+    width: 20px; height: 20px; border: 2px solid var(--border);
+    border-radius: 5px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; flex-shrink: 0;
+    transition: all var(--t-fast) var(--ease-out);
+  }
+  .checkbox.checked { background: var(--text-primary); border-color: var(--text-primary); }
+  .checkbox.checked::after { content: "✓"; color: #fff; font-size: 12px; font-weight: 600; }
+  .task-name { flex: 1; font-size: 14px; transition: all var(--t-fast); }
+  .task-name.done { text-decoration: line-through; color: var(--text-quaternary); }
+  .task-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .deadline-input {
+    padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 12px; font-family: inherit; background: var(--surface);
+    color: var(--text-primary); outline: none; width: 120px;
+  }
+  .deadline-input:focus { border-color: var(--text-primary); }
+  .deadline-display {
+    font-size: 12px; color: var(--text-tertiary); white-space: nowrap;
+  }
+  .deadline-display.overdue { color: var(--danger); font-weight: 500; }
+  .delete-btn {
+    opacity: 0; cursor: pointer; color: var(--text-quaternary);
+    font-size: 18px; line-height: 1; transition: opacity var(--t-fast);
+    padding: 4px; border: none; background: none; font-family: inherit;
+  }
+  .task-row:hover .delete-btn { opacity: 1; }
+  .delete-btn:hover { color: var(--danger); }
+  .input-row { display: flex; gap: 8px; margin-top: 12px; }
+  .input-field {
+    flex: 1; padding: 10px 14px; border: 1px solid var(--border);
+    border-radius: 10px; font-size: 14px; background: var(--surface);
+    color: var(--text-primary); outline: none; font-family: inherit;
+  }
+  .input-field:focus { border-color: var(--text-primary); }
+  .btn {
+    padding: 10px 18px; border-radius: 10px; font-size: 14px;
+    font-weight: 500; cursor: pointer; border: none;
+    transition: all var(--t-fast) var(--ease-out); font-family: inherit;
+  }
+  .btn-primary { background: var(--text-primary); color: var(--surface); }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface-muted); }
+  .focus-box {
+    border: 2px solid var(--text-primary); border-radius: 12px;
+    padding: 20px; margin-bottom: 20px; background: var(--surface-raised);
+  }
+  .focus-label {
+    font-size: 12px; color: var(--text-tertiary);
+    text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;
+  }
+  .focus-task { font-size: 18px; font-weight: 500; }
+  .focus-overdue {
+    margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+  }
+  .focus-overdue-title {
+    font-size: 13px; color: var(--danger); font-weight: 500; margin-bottom: 6px;
+  }
+  .focus-overdue-item { font-size: 14px; color: var(--text-secondary); padding: 3px 0; }
+  .empty { text-align: center; padding: 28px; color: var(--text-quaternary); font-size: 14px; }
+  .review-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .review-title { font-size: 16px; font-weight: 500; margin-bottom: 16px; }
+  .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .review-stat { text-align: center; padding: 14px; background: var(--surface-muted); border-radius: 10px; }
+  .review-stat-value { font-size: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .review-stat-label { font-size: 12px; color: var(--text-tertiary); margin-top: 4px; }
+  .review-list-title { font-size: 14px; font-weight: 500; margin: 12px 0 8px; }
+  .review-list { font-size: 14px; color: var(--text-secondary); }
+  .review-list li { padding: 4px 0; list-style-position: inside; }
+  .week-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+  .week-module { flex: 1; }
+  .week-module-name { font-size: 12px; color: var(--text-tertiary); margin-bottom: 4px; text-align: center; }
+  .week-module-bar { height: 6px; background: var(--surface-muted); border-radius: 3px; overflow: hidden; }
+  .week-module-fill { height: 100%; border-radius: 3px; transition: width var(--t-normal) var(--ease-out); }
+  .export-btn {
+    position: fixed; bottom: 20px; right: 20px;
+    padding: 12px 20px; border-radius: 50px;
+    background: var(--text-primary); color: var(--surface);
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transition: all var(--t-fast) var(--ease-out); font-family: inherit;
+  }
+  .export-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.2); }
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4); display: none;
+    align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 16px;
+    padding: 24px; max-width: 500px; width: 90%;
+    max-height: 80vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-header { font-size: 18px; font-weight: 500; margin-bottom: 16px; }
+  .modal-body { font-size: 14px; line-height: 1.8; color: var(--text-secondary); }
+  .modal-close {
+    margin-top: 16px; width: 100%; padding: 12px;
+    border-radius: 10px; border: none;
+    background: var(--text-primary); color: var(--surface);
+    font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit;
+  }
+  .phase-select {
+    padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 12px; font-family: inherit; background: var(--surface);
+    color: var(--text-primary); outline: none; margin-left: 6px;
+  }
+  @media (max-width: 640px) {
+    .container { padding: 12px; }
+    .header h1 { font-size: 18px; }
+    .review-grid { grid-template-columns: 1fr; }
+    .task-meta { flex-wrap: wrap; gap: 4px; }
+    .deadline-input { width: 100px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>古法健身 · 项目中枢</h1>
+    <div class="date" id="currentDate"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="today" onclick="switchTab('today')">今日聚焦</button>
+    <button class="tab" data-tab="content" onclick="switchTab('content')">内容生产</button>
+    <button class="tab" data-tab="assets" onclick="switchTab('assets')">3D资产</button>
+    <button class="tab" data-tab="courses" onclick="switchTab('courses')">课程/直播</button>
+    <button class="tab" data-tab="review" onclick="switchTab('review')">周复盘</button>
+  </div>
+
+  <!-- 今日聚焦 -->
+  <div class="section active" id="tab-today">
+    <div class="focus-box">
+      <div class="focus-label">今日必做（自动提取优先级最高未完成任务）</div>
+      <div class="focus-task" id="focusTask">加载中...</div>
+      <div class="focus-overdue" id="focusOverdue" style="display:none">
+        <div class="focus-overdue-title">⚠️ 已逾期任务</div>
+        <div id="focusOverdueList"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">今日快速打卡</div>
+      <div id="todayQuick"></div>
+      <div class="input-row">
+        <input class="input-field" id="todayInput" placeholder="添加今日临时任务..." onkeypress="if(event.key==='Enter')addToday()">
+        <button class="btn btn-primary" onclick="addToday()">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">本周进度总览</div>
+      <div id="weekOverview"></div>
+    </div>
+  </div>
+
+  <!-- 内容生产 -->
+  <div class="section" id="tab-content">
+    <div class="card">
+      <div class="card-title">八段锦系列 <span class="tag tag-p0">P0</span></div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="prog-bdj" style="width:0%; background:var(--chart-1)"></div></div>
+        <div class="progress-text" id="prog-bdj-text">0%</div>
+      </div>
+      <div id="list-bdj"></div>
+      <div class="input-row">
+        <input class="input-field" id="input-bdj" placeholder="添加八段锦任务..." onkeypress="if(event.key==='Enter')addTask('bdj')">
+        <button class="btn btn-primary" onclick="addTask('bdj')">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">太极系列 <span class="tag tag-p1">P1</span></div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="prog-tj" style="width:0%; background:var(--chart-2)"></div></div>
+        <div class="progress-text" id="prog-tj-text">0%</div>
+      </div>
+      <div id="list-tj"></div>
+      <div class="input-row">
+        <input class="input-field" id="input-tj" placeholder="添加太极任务..." onkeypress="if(event.key==='Enter')addTask('tj')">
+        <button class="btn btn-primary" onclick="addTask('tj')">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">五禽戏系列 <span class="tag tag-p2">P2</span></div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="prog-wqx" style="width:0%; background:var(--chart-3)"></div></div>
+        <div class="progress-text" id="prog-wqx-text">0%</div>
+      </div>
+      <div id="list-wqx"></div>
+      <div class="input-row">
+        <input class="input-field" id="input-wqx" placeholder="添加五禽戏任务..." onkeypress="if(event.key==='Enter')addTask('wqx')">
+        <button class="btn btn-primary" onclick="addTask('wqx')">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D资产 -->
+  <div class="section" id="tab-assets">
+    <div class="card">
+      <div class="card-title">人物模型与动作库</div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="prog-model" style="width:0%; background:var(--chart-1)"></div></div>
+        <div class="progress-text" id="prog-model-text">0%</div>
+      </div>
+      <div id="list-model"></div>
+      <div class="input-row">
+        <input class="input-field" id="input-model" placeholder="添加模型/动作任务..." onkeypress="if(event.key==='Enter')addTask('model')">
+        <button class="btn btn-primary" onclick="addTask('model')">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">场景与渲染管线</div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="prog-scene" style="width:0%; background:var(--chart-4)"></div></div>
+        <div class="progress-text" id="prog-scene-text">0%</div>
+      </div>
+      <div id="list-scene"></div>
+      <div class="input-row">
+        <input class="input-field" id="input-scene" placeholder="添加场景/渲染任务..." onkeypress="if(event.key==='Enter')addTask('scene')">
+        <button class="btn btn-primary" onclick="addTask('scene')">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 课程/直播 -->
+  <div class="section" id="tab-courses">
+    <div class="card">
+      <div class="card-title">课程开发</div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="prog-course" style="width:0%; background:var(--chart-1)"></div></div>
+        <div class="progress-text" id="prog-course-text">0%</div>
+      </div>
+      <div id="list-course"></div>
+      <div class="input-row">
+        <input class="input-field" id="input-course" placeholder="添加课程任务..." onkeypress="if(event.key==='Enter')addTask('course')">
+        <button class="btn btn-primary" onclick="addTask('course')">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">直播排期与话术</div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="prog-live" style="width:0%; background:var(--chart-2)"></div></div>
+        <div class="progress-text" id="prog-live-text">0%</div>
+      </div>
+      <div id="list-live"></div>
+      <div class="input-row">
+        <input class="input-field" id="input-live" placeholder="添加直播任务..." onkeypress="if(event.key==='Enter')addTask('live')">
+        <button class="btn btn-primary" onclick="addTask('live')">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 周复盘 -->
+  <div class="section" id="tab-review">
+    <div class="review-card">
+      <div class="review-title">本周数据总览</div>
+      <div class="review-grid">
+        <div class="review-stat">
+          <div class="review-stat-value" id="rv-total" style="color:var(--chart-1)">0</div>
+          <div class="review-stat-label">总任务数</div>
+        </div>
+        <div class="review-stat">
+          <div class="review-stat-value" id="rv-done" style="color:var(--positive)">0</div>
+          <div class="review-stat-label">已完成</div>
+        </div>
+        <div class="review-stat">
+          <div class="review-stat-value" id="rv-undone" style="color:var(--danger)">0</div>
+          <div class="review-stat-label">待完成</div>
+        </div>
+      </div>
+      <div class="week-bar" id="weekBars"></div>
+    </div>
+    <div class="review-card">
+      <div class="review-title">本周完成清单</div>
+      <div class="review-list" id="rvDoneList"></div>
+    </div>
+    <div class="review-card">
+      <div class="review-title">下周推进建议（自动生成）</div>
+      <div class="review-list" id="rvSuggest"></div>
+    </div>
+    <div class="review-card">
+      <div class="review-title">已逾期任务清单</div>
+      <div class="review-list" id="rvOverdue"></div>
+    </div>
+  </div>
+</div>
+
+<button class="export-btn" onclick="showExport()">📋 导出数据</button>
+
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">导出项目数据</div>
+    <div class="modal-body">
+      <p>以下是你的项目数据 JSON，可以复制保存到本地文件，或上传到 GitHub 作为备份：</p>
+      <pre style="background:var(--surface-muted);padding:12px;border-radius:8px;overflow-x:auto;font-size:12px;margin-top:12px;" id="exportContent"></pre>
+    </div>
+    <button class="modal-close" onclick="closeModal()">关闭</button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'gufa_pm_v2';
+  const PHASES = ['选题', '脚本', '拍摄', '剪辑', '发布'];
+  const PHASES_3D = ['建模', '动作', '材质', '导出'];
+  const PHASES_SCENE = ['场景', '渲染', '流程'];
+  const PHASES_COURSE = ['大纲', '课件', '上架'];
+  const PHASES_LIVE = ['话术', '排期', '数据'];
+
+  const defaultData = {
+    bdj: [
+      {name: '八段锦第一式：双手托天理三焦（3D跟练版）', done: false, phase: '选题', deadline: ''},
+      {name: '八段锦第二式：左右开弓似射雕（3D跟练版）', done: false, phase: '选题', deadline: ''},
+      {name: '八段锦全八式合集（短视频切片）', done: false, phase: '脚本', deadline: ''},
+      {name: '八段锦呼吸配合讲解（认知类）', done: false, phase: '脚本', deadline: ''}
+    ],
+    tj: [
+      {name: '太极二十四式：起势与野马分鬃（3D分解）', done: false, phase: '选题', deadline: ''},
+      {name: '太极云手动作精讲（经络视角）', done: false, phase: '选题', deadline: ''}
+    ],
+    wqx: [
+      {name: '五禽戏：虎戏（3D演示+呼吸口诀）', done: false, phase: '选题', deadline: ''},
+      {name: '五禽戏：鹿戏（脊柱调理专题）', done: false, phase: '选题', deadline: ''}
+    ],
+    model: [
+      {name: '中医养生人物基础模型（Blender）', done: false, phase: '建模', deadline: ''},
+      {name: '八段锦八式动作库（Cascadeur调整）', done: false, phase: '动作', deadline: ''},
+      {name: '经络高亮材质shader', done: false, phase: '材质', deadline: ''},
+      {name: 'Three.js场景导出测试', done: false, phase: '导出', deadline: ''}
+    ],
+    scene: [
+      {name: '古风庭院场景（太极背景）', done: false, phase: '场景', deadline: ''},
+      {name: '半透明人体+骨骼高亮渲染管线', done: false, phase: '渲染', deadline: ''},
+      {name: 'ThreeDPoseTracker → Blender → Three.js 工作流SOP', done: false, phase: '流程', deadline: ''}
+    ],
+    course: [
+      {name: '古法健身入门课大纲（12节）', done: false, phase: '大纲', deadline: ''},
+      {name: '第一节：为什么古法健身比现代健身更适合中国人', done: false, phase: '课件', deadline: ''},
+      {name: '课程上架维序康选小程序', done: false, phase: '上架', deadline: ''}
+    ],
+    live: [
+      {name: '古法健身直播话术脚本（憋单版）', done: false, phase: '话术', deadline: ''},
+      {name: '视频号+抖音双平台排期表', done: false, phase: '排期', deadline: ''},
+      {name: '投流测试表（消耗/ROI/客资）', done: false, phase: '数据', deadline: ''}
+    ],
+    today: []
+  };
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        // 兼容旧数据（没有deadline字段的）
+        Object.keys(parsed).forEach(k => {
+          if (Array.isArray(parsed[k])) {
+            parsed[k].forEach(item => {
+              if (item.deadline === undefined) item.deadline = '';
+            });
+          }
+        });
+        return parsed;
+      }
+    } catch(e) {}
+    return JSON.parse(JSON.stringify(defaultData));
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  let data = loadData();
+
+  function getPhaseOptions(module) {
+    if (module === 'model') return PHASES_3D;
+    if (module === 'scene') return PHASES_SCENE;
+    if (module === 'course') return PHASES_COURSE;
+    if (module === 'live') return PHASES_LIVE;
+    return PHASES;
+  }
+
+  function isOverdue(deadline) {
+    if (!deadline) return false;
+    const today = new Date(); today.setHours(0,0,0,0);
+    const d = new Date(deadline); d.setHours(0,0,0,0);
+    return d < today;
+  }
+
+  function daysUntil(deadline) {
+    if (!deadline) return null;
+    const today = new Date(); today.setHours(0,0,0,0);
+    const d = new Date(deadline); d.setHours(0,0,0,0);
+    const diff = Math.round((d - today) / (1000 * 60 * 60 * 24));
+    return diff;
+  }
+
+  function formatDeadline(deadline) {
+    if (!deadline) return '';
+    const d = new Date(deadline);
+    const days = daysUntil(deadline);
+    let suffix = '';
+    if (days !== null) {
+      if (days < 0) suffix = '（逾期' + Math.abs(days) + '天）';
+      else if (days === 0) suffix = '（今天）';
+      else if (days === 1) suffix = '（明天）';
+      else suffix = '（还剩' + days + '天）';
+    }
+    return (d.getMonth()+1) + '/' + d.getDate() + suffix;
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelector('[data-tab="' + tab + '"]').classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+    renderAll();
+  }
+
+  function toggleTask(module, idx) {
+    data[module][idx].done = !data[module][idx].done;
+    saveData();
+    renderAll();
+  }
+
+  function deleteTask(module, idx) {
+    data[module].splice(idx, 1);
+    saveData();
+    renderAll();
+  }
+
+  function updateDeadline(module, idx, val) {
+    data[module][idx].deadline = val;
+    saveData();
+    renderAll();
+  }
+
+  function updatePhase(module, idx, val) {
+    data[module][idx].phase = val;
+    saveData();
+    renderAll();
+  }
+
+  function addTask(module) {
+    const input = document.getElementById('input-' + module);
+    const val = input.value.trim();
+    if (!val) return;
+    const phases = getPhaseOptions(module);
+    data[module].push({name: val, done: false, phase: phases[0] || '', deadline: ''});
+    input.value = '';
+    saveData();
+    renderAll();
+  }
+
+  function addToday() {
+    const input = document.getElementById('todayInput');
+    const val = input.value.trim();
+    if (!val) return;
+    data.today.push({name: val, done: false});
+    input.value = '';
+    saveData();
+    renderAll();
+  }
+
+  function toggleToday(idx) {
+    data.today[idx].done = !data.today[idx].done;
+    saveData();
+    renderAll();
+  }
+
+  function deleteToday(idx) {
+    data.today.splice(idx, 1);
+    saveData();
+    renderAll();
+  }
+
+  function renderList(module, containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const items = data[module];
+    if (items.length === 0) {
+      container.innerHTML = '<div class="empty">暂无任务，添加一个开始推进</div>';
+      return;
+    }
+    const phases = getPhaseOptions(module);
+    const phaseOpts = phases.map(p => '<option value="' + escapeHtml(p) + '"' + '>' + escapeHtml(p) + '</option>').join('');
+    container.innerHTML = items.map((item, i) => {
+      const overdue = isOverdue(item.deadline) && !item.done;
+      const dlText = formatDeadline(item.deadline);
+      const dlClass = overdue ? 'deadline-display overdue' : 'deadline-display';
+      const rowClass = overdue ? 'task-row overdue' : 'task-row';
+      const phaseSelect = '<select class="phase-select" onchange="updatePhase('' + module + '',' + i + ',this.value)">' + phases.map(p => '<option value="' + escapeHtml(p) + '"' + (item.phase === p ? ' selected' : '') + '>' + escapeHtml(p) + '</option>').join('') + '</select>';
+      return '<div class="' + rowClass + '">' +
+        '<div class="checkbox ' + (item.done ? 'checked' : '') + '" onclick="toggleTask('' + module + '',' + i + ')"></div>' +
+        '<div class="task-name ' + (item.done ? 'done' : '') + '">' + escapeHtml(item.name) + '</div>' +
+        '<div class="task-meta">' +
+        phaseSelect +
+        '<input type="date" class="deadline-input" value="' + (item.deadline || '') + '" onchange="updateDeadline('' + module + '',' + i + ',this.value)">' +
+        (dlText ? '<span class="' + dlClass + '">' + dlText + '</span>' : '') +
+        '<button class="delete-btn" onclick="deleteTask('' + module + '',' + i + ')">×</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function renderProgress(module, barId, textId) {
+    const items = data[module];
+    const total = items.length;
+    const done = items.filter(x => x.done).length;
+    const pct = total === 0 ? 0 : Math.round(done / total * 100);
+    const bar = document.getElementById(barId);
+    const text = document.getElementById(textId);
+    if (bar) bar.style.width = pct + '%';
+    if (text) text.textContent = pct + '%';
+  }
+
+  function renderToday() {
+    const container = document.getElementById('todayQuick');
+    const items = data.today;
+    if (items.length === 0) {
+      container.innerHTML = '<div class="empty">今日暂无临时任务，上方"今日必做"已自动提取</div>';
+      return;
+    }
+    container.innerHTML = items.map((item, i) => {
+      return '<div class="task-row">' +
+        '<div class="checkbox ' + (item.done ? 'checked' : '') + '" onclick="toggleToday(' + i + ')"></div>' +
+        '<div class="task-name ' + (item.done ? 'done' : '') + '">' + escapeHtml(item.name) + '</div>' +
+        '<button class="delete-btn" onclick="deleteToday(' + i + ')">×</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderFocus() {
+    const el = document.getElementById('focusTask');
+    const allModules = ['bdj', 'tj', 'wqx', 'model', 'scene', 'course', 'live'];
+    const undone = [];
+    allModules.forEach(m => {
+      data[m].forEach((t, i) => {
+        if (!t.done) {
+          const overdue = isOverdue(t.deadline);
+          const days = daysUntil(t.deadline);
+          undone.push({module: m, idx: i, name: t.name, priority: m === 'bdj' ? 0 : m === 'tj' ? 1 : 2, overdue, days});
+        }
+      });
+    });
+
+    // 逾期优先，然后按优先级
+    undone.sort((a, b) => {
+      if (a.overdue && !b.overdue) return -1;
+      if (!a.overdue && b.overdue) return 1;
+      if (a.days !== null && b.days !== null) return a.days - b.days;
+      return a.priority - b.priority;
+    });
+
+    if (undone.length === 0) {
+      el.innerHTML = '🎉 所有模块任务已完成！可以规划下一阶段了。';
+    } else {
+      const top = undone[0];
+      const map = {bdj:'八段锦', tj:'太极', wqx:'五禽戏', model:'3D模型', scene:'场景渲染', course:'课程', live:'直播'};
+      let extra = '';
+      if (top.overdue) extra = '<span class="tag tag-overdue">逾期</span>';
+      else if (top.days !== null && top.days >= 0) extra = '<span class="tag" style="background:rgba(37,99,235,0.12);color:var(--chart-1)">剩' + top.days + '天</span>';
+      el.innerHTML = escapeHtml(top.name) + '<span style="font-size:13px;color:var(--text-tertiary);margin-left:8px;">[' + map[top.module] + ']</span>' + extra;
+    }
+
+    // 逾期列表
+    const overdueItems = undone.filter(x => x.overdue);
+    const overdueEl = document.getElementById('focusOverdue');
+    const overdueList = document.getElementById('focusOverdueList');
+    if (overdueItems.length > 0) {
+      overdueEl.style.display = 'block';
+      const map = {bdj:'八段锦', tj:'太极', wqx:'五禽戏', model:'3D模型', scene:'场景渲染', course:'课程', live:'直播'};
+      overdueList.innerHTML = overdueItems.slice(0, 5).map(x =>
+        '<div class="focus-overdue-item">• ' + escapeHtml(x.name) + ' <span style="color:var(--text-quaternary)">[' + map[x.module] + ']</span></div>'
+      ).join('');
+    } else {
+      overdueEl.style.display = 'none';
+    }
+  }
+
+  function renderWeekOverview() {
+    const container = document.getElementById('weekOverview');
+    const modules = [
+      {key:'bdj', label:'八段锦', color:'var(--chart-1)'},
+      {key:'tj', label:'太极', color:'var(--chart-2)'},
+      {key:'wqx', label:'五禽戏', color:'var(--chart-3)'},
+      {key:'model', label:'3D模型', color:'var(--chart-1)'},
+      {key:'scene', label:'场景', color:'var(--chart-4)'},
+      {key:'course', label:'课程', color:'var(--chart-1)'},
+      {key:'live', label:'直播', color:'var(--chart-2)'}
+    ];
+    container.innerHTML = modules.map(m => {
+      const items = data[m.key];
+      const total = items.length;
+      const done = items.filter(x => x.done).length;
+      const pct = total === 0 ? 0 : Math.round(done / total * 100);
+      return '<div class="progress-wrap" style="margin-bottom:8px;">' +
+        '<div style="min-width:60px;font-size:13px;color:var(--text-secondary)">' + m.label + '</div>' +
+        '<div class="progress-bar"><div class="progress-fill" style="width:' + pct + '%; background:' + m.color + '"></div></div>' +
+        '<div class="progress-text">' + done + '/' + total + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderReview() {
+    const allModules = ['bdj', 'tj', 'wqx', 'model', 'scene', 'course', 'live'];
+    let total = 0, done = 0;
+    const doneList = [];
+    const undoneList = [];
+    const overdueList = [];
+    allModules.forEach(m => {
+      const map = {bdj:'八段锦', tj:'太极', wqx:'五禽戏', model:'3D模型', scene:'场景渲染', course:'课程', live:'直播'};
+      data[m].forEach(t => {
+        total++;
+        if (t.done) {
+          done++;
+          doneList.push('[' + map[m] + '] ' + t.name);
+        } else {
+          undoneList.push({module: map[m], name: t.name, priority: m === 'bdj' ? 0 : m === 'tj' ? 1 : 2, overdue: isOverdue(t.deadline)});
+          if (isOverdue(t.deadline)) overdueList.push('[' + map[m] + '] ' + t.name);
+        }
+      });
+    });
+
+    document.getElementById('rv-total').textContent = total;
+    document.getElementById('rv-done').textContent = done;
+    document.getElementById('rv-undone').textContent = total - done;
+
+    // 周进度条
+    const modules = [
+      {key:'bdj', label:'八段锦', color:'var(--chart-1)'},
+      {key:'tj', label:'太极', color:'var(--chart-2)'},
+      {key:'wqx', label:'五禽戏', color:'var(--chart-3)'},
+      {key:'model', label:'3D模型', color:'var(--chart-1)'},
+      {key:'scene', label:'场景', color:'var(--chart-4)'},
+      {key:'course', label:'课程', color:'var(--chart-1)'},
+      {key:'live', label:'直播', color:'var(--chart-2)'}
+    ];
+    document.getElementById('weekBars').innerHTML = modules.map(m => {
+      const items = data[m.key];
+      const totalM = items.length;
+      const doneM = items.filter(x => x.done).length;
+      const pct = totalM === 0 ? 0 : Math.round(doneM / totalM * 100);
+      return '<div class="week-module">' +
+        '<div class="week-module-name">' + m.label + '</div>' +
+        '<div class="week-module-bar"><div class="week-module-fill" style="width:' + pct + '%;background:' + m.color + '"></div></div>' +
+        '</div>';
+    }).join('');
+
+    // 完成清单
+    const doneEl = document.getElementById('rvDoneList');
+    if (doneList.length === 0) {
+      doneEl.innerHTML = '<div class="empty">本周暂无已完成任务</div>';
+    } else {
+      doneEl.innerHTML = '<ol>' + doneList.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ol>';
+    }
+
+    // 下周建议
+    const suggestEl = document.getElementById('rvSuggest');
+    undoneList.sort((a, b) => {
+      if (a.overdue && !b.overdue) return -1;
+      if (!a.overdue && b.overdue) return 1;
+      return a.priority - b.priority;
+    });
+    if (undoneList.length === 0) {
+      suggestEl.innerHTML = '<div class="empty">所有任务已完成，建议开启下一阶段规划</div>';
+    } else {
+      const top5 = undoneList.slice(0, 5);
+      suggestEl.innerHTML = '<ol>' + top5.map(x => {
+        let badge = '';
+        if (x.overdue) badge = '<span class="tag tag-overdue">逾期</span>';
+        else if (x.priority === 0) badge = '<span class="tag tag-p0">P0</span>';
+        return '<li>' + escapeHtml(x.name) + ' <span style="color:var(--text-quaternary)">[' + x.module + ']</span> ' + badge + '</li>';
+      }).join('') + '</ol>';
+    }
+
+    // 逾期清单
+    const overdueEl = document.getElementById('rvOverdue');
+    if (overdueList.length === 0) {
+      overdueEl.innerHTML = '<div class="empty">暂无逾期任务，继续保持！</div>';
+    } else {
+      overdueEl.innerHTML = '<ol>' + overdueList.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ol>';
+    }
+  }
+
+  function renderAll() {
+    renderList('bdj', 'list-bdj');
+    renderList('tj', 'list-tj');
+    renderList('wqx', 'list-wqx');
+    renderList('model', 'list-model');
+    renderList('scene', 'list-scene');
+    renderList('course', 'list-course');
+    renderList('live', 'list-live');
+    renderProgress('bdj', 'prog-bdj', 'prog-bdj-text');
+    renderProgress('tj', 'prog-tj', 'prog-tj-text');
+    renderProgress('wqx', 'prog-wqx', 'prog-wqx-text');
+    renderProgress('model', 'prog-model', 'prog-model-text');
+    renderProgress('scene', 'prog-scene', 'prog-scene-text');
+    renderProgress('course', 'prog-course', 'prog-course-text');
+    renderProgress('live', 'prog-live', 'prog-live-text');
+    renderToday();
+    renderFocus();
+    renderWeekOverview();
+    renderReview();
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function showExport() {
+    document.getElementById('exportContent').textContent = JSON.stringify(data, null, 2);
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+  }
+
+  document.getElementById('currentDate').textContent = new Date().toLocaleDateString('zh-CN', {year:'numeric', month:'long', day:'numeric', weekday:'long'});
+  renderAll();
+</script>
+</body>
+</html>
